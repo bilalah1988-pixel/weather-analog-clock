@@ -2,7 +2,7 @@
 const TAG = "weather-analog-clock";
 const defaults = {
   layout: "auto", clock_size: 190, temperature_size: 30, padding: 18,
-  show_seconds: true, show_date: true, show_forecast: true, animate: true,
+  show_seconds: true, show_date: true, show_forecast: true,
   outdoor_colour: "#ef695c", indoor_colour: "#ffac61", seconds_colour: "#ff923e"
 };
 const fields = [
@@ -13,7 +13,6 @@ const fields = [
   ["outdoor_colour","Outdoor icon colour","color"],["indoor_colour","Indoor icon colour","color"],
   ["seconds_colour","Seconds hand colour","color"],["show_seconds","Show seconds","checkbox"],
   ["show_date","Show date","checkbox"],["show_forecast","Show daily forecast","checkbox"],
-  ["animate","Animate weather background","checkbox"]
 ];
 function inputFor(parent, [key,label,kind], value, change) {
   const row = document.createElement("label");
@@ -61,14 +60,6 @@ class ClockEditor extends HTMLElement {
 }
 const styles = `
 :host{display:block;container-type:inline-size}ha-card{display:block;position:relative;isolation:isolate;overflow:hidden;padding:var(--pad);box-sizing:border-box}
-.scene{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-.scene.cloud:before,.scene.wet:before,.scene.snow:before{content:"";position:absolute;top:12%;left:0;width:160px;height:52px;border-radius:65px;background:currentColor;color:#97a9bc;opacity:.19;box-shadow:38px -19px 0 -6px,67px -8px 0 -8px;animation:drift 32s ease-in-out infinite alternate}
-.scene.sun{background:radial-gradient(circle at 15% 14%,#ffaa393d,transparent 44%)}.scene.night{background:radial-gradient(circle at 85% 10%,#8294cc44,transparent 42%)}
-.scene.wet:after,.scene.snow:after{content:"";position:absolute;inset:-32px;background-image:linear-gradient(115deg,transparent 48%,#85bade66 49% 51%,transparent 52%);background-size:17px 29px;opacity:.35;animation:fall 1s linear infinite}
-.scene.snow:after{background-image:radial-gradient(circle,#a9bdca 2px,transparent 3px);animation-duration:4s}
-@keyframes drift{to{transform:translateX(85%)}}@keyframes fall{to{transform:translateY(29px)}}
-.still *, .still:before,.still:after{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){.scene:before,.scene:after{animation:none!important}}
 .body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
 .body.horizontal{flex-direction:row-reverse;flex-wrap:wrap}
 @container(min-width:460px){.body.auto{flex-direction:row-reverse}}
@@ -96,7 +87,7 @@ class WeatherAnalogClock extends HTMLElement {
   static getStubConfig(hass){return {entity:Object.keys(hass.states).find(id=>id.startsWith("weather."))||"",profile:globalThis.crypto?.randomUUID?.() || String(Date.now())};}
   constructor(){
     super();this.attachShadow({mode:"open"});
-    this.shadowRoot.innerHTML='<style>'+styles+'</style><ha-card><div class="scene"></div><div class="body"><div class="readings"><div class="reading" title="Outdoor temperature"><ha-icon icon="mdi:thermometer"></ha-icon><span></span></div><div class="reading" title="Indoor temperature"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon><span></span></div></div><div class="clock">'+dial()+'<div class="date"></div></div></div><div class="forecast"></div><button class="settings" aria-label="Device settings" title="Device settings"><ha-icon icon="mdi:tune-variant"></ha-icon></button><dialog><h3>Settings for this device</h3><div class="controls"></div><footer><button class="reset">Use dashboard defaults</button><button class="done">Done</button></footer></dialog></ha-card>';
+    this.shadowRoot.innerHTML='<style>'+styles+'</style><ha-card><div class="body"><div class="readings"><div class="reading" title="Outdoor temperature"><ha-icon icon="mdi:thermometer"></ha-icon><span></span></div><div class="reading" title="Indoor temperature"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon><span></span></div></div><div class="clock">'+dial()+'<div class="date"></div></div></div><div class="forecast"></div><button class="settings" aria-label="Device settings" title="Device settings"><ha-icon icon="mdi:tune-variant"></ha-icon></button><dialog><h3>Settings for this device</h3><div class="controls"></div><footer><button class="reset">Use dashboard defaults</button><button class="done">Done</button></footer></dialog></ha-card>';
     this.q=s=>this.shadowRoot.querySelector(s);
     this.q(".settings").onclick=()=>{this.controls();this.q("dialog").showModal();};
     this.q(".done").onclick=()=>this.q("dialog").close();
@@ -137,9 +128,6 @@ class WeatherAnalogClock extends HTMLElement {
     readings[0].firstChild.style.color=o.outdoor_colour;readings[1].firstChild.style.color=o.indoor_colour;
     for(const [css,key] of [["--pad","padding"],["--temp","temperature_size"],["--dial","clock_size"]])this.style.setProperty(css,Number(o[key])+"px");
     this.q(".body").className="body "+o.layout;
-    const condition=outdoor?.state||"";
-    const scene=/rain|pouring|lightning|hail/.test(condition)?"wet":/snow/.test(condition)?"snow":/cloud|fog|wind/.test(condition)?"cloud":condition==="sunny"?"sun":condition==="clear-night"?"night":"";
-    this.q(".scene").className="scene "+scene+(o.animate?"":" still");
     this.q("#second").style.stroke=o.seconds_colour;
     this.q("#second").style.display=o.show_seconds?"":"none";
     this.q(".date").hidden=!o.show_date;
